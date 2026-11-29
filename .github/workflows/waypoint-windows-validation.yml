@@ -1,0 +1,26 @@
+name: Waypoint Windows startup validation
+on:
+  push:
+    branches: [validation/5558-windows-20261129]
+permissions:
+  contents: read
+jobs:
+  environment:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Inspect Windows test facilities
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber
+          whoami
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter windbg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem C:\ -Filter '*dbg*' -Directory -ErrorAction SilentlyContinue | Select-Object FullName
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $p = Start-Process notepad.exe -PassThru
+          Start-Sleep -Seconds 3
+          $p.Refresh()
+          $p | Select-Object Id,SessionId,MainWindowHandle,HasExited
+          Stop-Process -Id $p.Id
