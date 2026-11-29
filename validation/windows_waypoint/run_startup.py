@@ -132,7 +132,9 @@ for result in results:
     assert result['lookups'], (name, 'No observed real plugin lookup')
     assert 'tactics_pi!' in debug, (name, 'No plugin stack')
     nulls = [int(manager.replace('`',''),16)==0 for manager,output in result['lookups']]
-    if name == 'before-slow':
+    # Windows may reproduce even without the explicit pauses. Accept that only
+    # when the observed failure is the same null-manager/plugin call chain.
+    if name == 'before-slow' or (name == 'before-normal' and result['access_violation']):
         assert result['access_violation'] and nulls[0], result
         assert 'FindRoutePointByGUID' in debug, 'Crash is not the reported null-manager path'
     else:
