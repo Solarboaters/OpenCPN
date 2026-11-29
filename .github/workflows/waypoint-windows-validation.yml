@@ -55,10 +55,16 @@ jobs:
           Copy-Item core/build/Release/opencpn.exe,core/build/Release/opencpn.pdb,core/build/Release/opencpn.lib binaries/guarded/
           git -C core rev-parse HEAD | Set-Content evidence/core-head.txt
           Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse | Select-Object -ExpandProperty FullName | Set-Content evidence/debuggers.txt
+      - name: Build original API counterpart and real plugin controls
+        shell: pwsh
+        run: python validation/validation/windows_waypoint/build_variants.py
+      - name: Exercise native Windows plugin startup
+        shell: pwsh
+        run: python validation/validation/windows_waypoint/run_startup.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-startup-preparation
+          name: windows-startup-evidence
           retention-days: 7
           path: |
             evidence
