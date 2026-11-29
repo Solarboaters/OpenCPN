@@ -8,6 +8,10 @@ call cache\wx-config.bat
 set "PATH=%PATH%;C:\Program Files\Poedit\GettextTools\bin;C:\Program Files (x86)\Poedit\GettextTools\bin;%wxWidgets_LIB_DIR%;%cd%\cache\buildwin"
 set "ZLIB_DIR=%cd%\cache\vcpkg\installed\x64-windows"
 if not exist "%ZLIB_DIR%\lib\libz.lib" exit /b 1
+copy /y "%ZLIB_DIR%\lib\libz.lib" cache\buildwin\z.lib
+if errorlevel 1 exit /b 1
+copy /y "%ZLIB_DIR%\bin\*.dll" cache\buildwin\
+if errorlevel 1 exit /b 1
 cmake -S . -B build -A x64 -G "Visual Studio 17 2022" ^
  -DCMAKE_BUILD_TYPE=Release ^
  -DwxWidgets_LIB_DIR="%wxWidgets_LIB_DIR%" ^
