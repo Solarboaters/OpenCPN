@@ -83,7 +83,9 @@ for label, revision in revisions.items():
     shutil.copy2(OUT/'guarded/opencpn.lib', plugin/'opencpn-libs/api-18/msvc-wx32/opencpn.lib')
     build = ROOT/'tactics-build'
     run('cmake', '-S', plugin, '-B', build, '-A', 'x64', '-G', 'Visual Studio 17 2022',
-        '-DUSE_GL=OFF', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
+        '-DUSE_GL=OFF', '-DCMAKE_BUILD_TYPE=Release',
+        '-DCMAKE_CXX_FLAGS_RELEASE=/MD /O2 /Ob2 /DNDEBUG /Zi',
+        '-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=/DEBUG /INCREMENTAL:NO', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5',
         f'-DwxWidgets_ROOT_DIR={wx}', f'-DwxWidgets_LIB_DIR={wx}/lib/vc14x_x64_dll',
         '-DwxWidgets_CONFIGURATION=mswu')
     run('cmake', '--build', build, '--config', 'Release', '--target', 'tactics_pi')
@@ -92,8 +94,9 @@ for label, revision in revisions.items():
     dlls = list(build.rglob('tactics_pi.dll'))
     assert len(dlls) == 1, dlls
     shutil.copy2(dlls[0], target/'tactics_pi.dll')
-    for pdb in build.rglob('tactics_pi.pdb'):
-        shutil.copy2(pdb, target/'tactics_pi.pdb')
+    pdbs = list(build.rglob('tactics_pi.pdb'))
+    assert len(pdbs) == 1, pdbs
+    shutil.copy2(pdbs[0], target/'tactics_pi.pdb')
     shutil.copytree(plugin/'data', target/'data', dirs_exist_ok=True)
     window_source.write_bytes(original_window_source)
 

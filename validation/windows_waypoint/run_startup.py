@@ -16,7 +16,7 @@ assert (runtime/'opencpn.exe').exists(), runtime
 
 conf = '''[Settings]
 NavMessageShown=1
-ConfigVersionString=Version 5.15.0 Build 2026-11-16
+ConfigVersionString=Version 5.15.0-0+7af05dc Build 2026-11-16
 OpenGL=0
 [Canvas]
 CanvasConfig=0
@@ -54,8 +54,8 @@ for label, core, plugin, delay in [
     for name in ['tactics_pi.dll', 'tactics_pi.pdb']:
         if (pd/name).exists(): shutil.copy2(pd/name, stage/'plugins'/name)
     shutil.copytree(pd/'data', stage/'plugins/tactics_pi/data', dirs_exist_ok=True)
-    (stage/'opencpn.ini').write_text(conf)
-    (stage/'initial.ini').write_text(conf)
+    (stage/'opencpn.conf').write_text(conf)
+    (stage/'initial.conf').write_text(conf)
     (stage/'returned.txt').write_text('.printf "PROBE_RETURN value=%d\\n", @al\ngc\n')
     (stage/'lookup.txt').write_text(
         '.if (@$t1 < 3) { .printf "PROBE_LOOKUP manager=%p output=%p\\n", poi(opencpn!pWayPointMan), @rdx; '
@@ -118,7 +118,7 @@ for label, core, plugin, delay in [
     dest = EVIDENCE/label
     dest.mkdir(parents=True, exist_ok=True)
     for item in stage.iterdir():
-        if item.suffix in ['.log','.txt','.ini','.png'] and item.is_file():
+        if item.suffix in ['.log','.txt','.ini','.conf','.png'] and item.is_file():
             shutil.copy2(item,dest/item.name)
     (dest/'result.json').write_text(json.dumps(result, indent=2))
     results.append(result)
