@@ -59,7 +59,7 @@ for label, core, plugin, delay in [
     (stage/'returned.txt').write_text('.printf "PROBE_RETURN value=%d\\n", @al\ngc\n')
     (stage/'lookup.txt').write_text(
         '.if (@$t1 < 3) { .printf "PROBE_LOOKUP manager=%p output=%p\\n", poi(opencpn!pWayPointMan), @rdx; '
-        'k 8; bp /1 poi(@rsp) "$$><'+str(stage/'returned.txt')+'"; r @$t1 = @$t1+1; }\ngc\n')
+        'k 8; bp /1 poi(@rsp) "$$><returned.txt"; r @$t1 = @$t1+1; }\ngc\n')
     pause = '.sleep 0n1200;' if delay else ''
     (stage/'startup.txt').write_text(
         '.if (@$t0 < 3) { .printf "PROBE_INIT manager=%p\\n", poi(opencpn!pWayPointMan); '
@@ -68,9 +68,9 @@ for label, core, plugin, delay in [
         '.sympath '+str(stage)+';'+str(stage/'plugins')+'\n.reload /f opencpn.exe\n'
         'r @$t0 = 0\nr @$t1 = 0\n'
         'sxe -c ".echo VALIDATION_ACCESS_VIOLATION; .exr -1; k 16; q" av\n'
-        'bu opencpn!MyFrame::OnInitTimer "$$><'+str(stage/'startup.txt')+'"\n'
-        'bu opencpn!GetSingleWaypoint "$$><'+str(stage/'lookup.txt')+'"\n'
-        '.printf "PROBE_PID %d\\n", @$tpid\ng\n')
+        'bu opencpn!MyFrame::OnInitTimer "$$><startup.txt"\n'
+        'bu opencpn!GetSingleWaypoint "$$><lookup.txt"\n'
+        'bl\n.printf "PROBE_PID %d\\n", @$tpid\ng\n')
     (stage/'commands.txt').write_text(commands)
     started = time.monotonic()
     with (stage/'debugger.log').open('w') as out:

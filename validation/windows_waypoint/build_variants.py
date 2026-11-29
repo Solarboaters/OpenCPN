@@ -44,6 +44,31 @@ else:
     (CORE/source).write_bytes(after)
     assert not git('diff', '--name-only').strip(), 'Production source not restored'
 
+# Reuse the successful symbol-enabled plugin build while iterating the observer.
+prepared_plugins = os.environ.get('PREBUILT_PLUGIN_RUN')
+if prepared_plugins:
+    assert prepared_plugins == '46261148499'
+    saved = ROOT/'prepared-plugins'
+    manifest = json.loads((saved/'evidence/manifest.json').read_text())
+    assert manifest['core_head'] == head and manifest['core_base'] == base
+    assert manifest['plugins'] == {
+        'old': '1c9f0e1c9d400d27c4dba64ea6bcc3900a35b019',
+        'lateinit': 'c0edc4a5486c1148b7fd670c962526384d0448e4'}
+    for label in ['old', 'lateinit']:
+        source_dir = saved/'binaries'/f'tactics-{label}'
+        for filename in ['tactics_pi.dll', 'tactics_pi.pdb']:
+            name = f'tactics-{label}\\{filename}'
+            digest = manifest['sha256'][name]
+            with (source_dir/filename).open('rb') as stream:
+                assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest
+        shutil.copytree(source_dir, OUT/f'tactics-{label}', dirs_exist_ok=True)
+    manifest['prepared_plugin_run'] = prepared_plugins
+    (EVIDENCE/'manifest.json').write_text(json.dumps(manifest, indent=2))
+    for file in (saved/'evidence').glob('*.diff'):
+        shutil.copy2(file, EVIDENCE/file.name)
+    print('Verified saved symbol-enabled plugins from run', prepared_plugins, flush=True)
+    raise SystemExit(0)
+
 plugin = ROOT/'tactics'
 run('git', 'clone', '--no-checkout', 'https://github.com/rgleason/tactics_pi.git', plugin)
 wx = CORE/'cache/wxWidgets-3.3.4'

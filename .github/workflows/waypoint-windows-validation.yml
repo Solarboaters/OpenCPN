@@ -33,15 +33,6 @@ jobs:
           $p.Refresh()
           $p | Select-Object Id,SessionId,MainWindowHandle,HasExited | ConvertTo-Json
           Stop-Process -Id $p.Id
-      - uses: actions/cache/restore@v4
-        id: deps
-        with:
-          path: |
-            core/cache
-            !core/cache/vcpkg/buildtrees
-            !core/cache/vcpkg/downloads
-            !core/cache/vcpkg/packages
-          key: waypoint-win64-deps-${{ hashFiles('core/buildwin/win_deps_x64.bat') }}
       - name: Reuse verified original and guarded application builds
         uses: actions/download-artifact@v4
         with:
@@ -49,14 +40,17 @@ jobs:
           run-id: 46250238779
           github-token: ${{ github.token }}
           path: .
-      - name: Install translation tools on the fresh VM
-        shell: pwsh
-        run: |
-          choco install poedit -y --no-progress
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Build real plugin controls against verified application builds
+      - name: Reuse verified symbol-enabled plugin builds
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-startup-evidence
+          run-id: 46261148499
+          github-token: ${{ github.token }}
+          path: prepared-plugins
+      - name: Verify application and plugin builds
         env:
           PREBUILT_CORE_RUN: 46250238779
+          PREBUILT_PLUGIN_RUN: 46261148499
         shell: pwsh
         run: python validation/validation/windows_waypoint/build_variants.py
       - name: Exercise native Windows plugin startup
@@ -71,12 +65,3 @@ jobs:
             evidence
             binaries/tactics-old
             binaries/tactics-lateinit
-      - uses: actions/cache/save@v4
-        if: always() && steps.deps.outputs.cache-hit != 'true'
-        with:
-          path: |
-            core/cache
-            !core/cache/vcpkg/buildtrees
-            !core/cache/vcpkg/downloads
-            !core/cache/vcpkg/packages
-          key: waypoint-win64-deps-${{ hashFiles('core/buildwin/win_deps_x64.bat') }}
