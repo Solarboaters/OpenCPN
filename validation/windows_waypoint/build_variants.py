@@ -69,6 +69,15 @@ for label, revision in revisions.items():
     compatibility_diff = subprocess.check_output([
         'git', '-C', str(plugin/'opencpn-libs'), 'diff', '--', 'nmea0183/src/nmea0183.cpp'])
     (EVIDENCE/'plugin-wx33-compatibility.diff').write_bytes(compatibility_diff)
+    window_source = plugin/'src/tactics_pi.cpp'
+    original_window_source = window_source.read_bytes()
+    window_text = window_source.read_text()
+    old_window = 'wxWindowListNode* node = GetChildren().GetFirst();'
+    assert window_text.count(old_window) == 1
+    window_source.write_text(window_text.replace(old_window, 'auto node = GetChildren().GetFirst();'))
+    window_diff = subprocess.check_output([
+        'git', '-C', str(plugin), 'diff', '--', 'src/tactics_pi.cpp'])
+    (EVIDENCE/f'plugin-{label}-window-compatibility.diff').write_bytes(window_diff)
     # The historical project carries a 32-bit import library. Bind its unchanged
     # API header to the exact x64 application being tested instead.
     shutil.copy2(OUT/'guarded/opencpn.lib', plugin/'opencpn-libs/api-18/msvc-wx32/opencpn.lib')
@@ -86,10 +95,11 @@ for label, revision in revisions.items():
     for pdb in build.rglob('tactics_pi.pdb'):
         shutil.copy2(pdb, target/'tactics_pi.pdb')
     shutil.copytree(plugin/'data', target/'data', dirs_exist_ok=True)
+    window_source.write_bytes(original_window_source)
 
 manifest = {'core_head': head, 'core_base': base, 'plugins': revisions,
             'prepared_core_run': prepared,
-            'binding_note': 'Historical plugin import library replaced with tested x64 core import library. Two NMEA list node declarations use auto for wx3.3 compatibility; startup and timer source unchanged.',
+            'binding_note': 'Historical plugin import library replaced with tested x64 core import library. Two NMEA list and one window list node declarations use auto for wx3.3 compatibility; startup and timer source unchanged.',
             'sha256': {}}
 for file in OUT.rglob('*'):
     if file.is_file() and file.suffix.lower() in ['.exe', '.dll', '.pdb', '.lib']:

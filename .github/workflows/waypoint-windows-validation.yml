@@ -69,9 +69,8 @@ jobs:
           retention-days: 7
           path: |
             evidence
-            binaries
-            core/build/test/Release
-            core/build/CMakeCache.txt
+            binaries/tactics-old
+            binaries/tactics-lateinit
       - uses: actions/cache/save@v4
         if: always() && steps.deps.outputs.cache-hit != 'true'
         with:

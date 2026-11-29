@@ -13,7 +13,7 @@ same dependencies and configuration.
 
 Historical Tactics 1.0.98 and its immediate `LateInit()` fix are built from pinned
 revisions. The historical x86 import library is replaced with the tested core's
-x64 import library. Two NMEA list node declarations use `auto` for wx 3.3
+x64 import library. Two NMEA list node declarations and one window list node declaration use `auto` for wx 3.3
 compatibility; traversal and plugin startup/timer code are unchanged. The exact
 compatibility diff is included in the evidence.
 
