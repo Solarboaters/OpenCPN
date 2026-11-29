@@ -32,7 +32,8 @@ jobs:
           $p.Refresh()
           $p | Select-Object Id,SessionId,MainWindowHandle,HasExited | ConvertTo-Json
           Stop-Process -Id $p.Id
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: deps
         with:
           path: |
             core/cache
@@ -45,7 +46,7 @@ jobs:
         shell: cmd
         env:
           CONFIGURATION: Release
-        run: ci\windows-x64.bat
+        run: ..\validation\validation\windows_waypoint\build_core.cmd
       - name: Install isolated runtime and retain matching symbols
         shell: pwsh
         run: |
@@ -71,3 +72,12 @@ jobs:
             binaries
             core/build/test/Release
             core/build/CMakeCache.txt
+      - uses: actions/cache/save@v4
+        if: always() && steps.deps.outputs.cache-hit != 'true'
+        with:
+          path: |
+            core/cache
+            !core/cache/vcpkg/buildtrees
+            !core/cache/vcpkg/downloads
+            !core/cache/vcpkg/packages
+          key: waypoint-win64-deps-${{ hashFiles('core/buildwin/win_deps_x64.bat') }}
