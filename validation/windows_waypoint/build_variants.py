@@ -27,13 +27,22 @@ before, after = git('show', f'{base}:{source}'), git('show', f'{head}:{source}')
 guard = b'  if (!pWayPointMan || !pwaypoint) return false;\n\n'
 assert after.count(guard) == 3 and after.replace(guard, b'') == before
 assert (CORE/source).read_bytes().replace(b'\r\n', b'\n') == after
-(CORE/source).write_bytes(before)
-run('cmake', '--build', CORE/'build', '--config', 'Release', '--target', 'opencpn')
-(OUT/'before').mkdir(parents=True, exist_ok=True)
-for name in ['opencpn.exe', 'opencpn.pdb', 'opencpn.lib']:
-    shutil.copy2(CORE/'build/Release'/name, OUT/'before'/name)
-(CORE/source).write_bytes(after)
-assert not git('diff', '--name-only').strip(), 'Production source not restored'
+prepared = os.environ.get('PREBUILT_CORE_RUN')
+if prepared:
+    assert prepared == '46250238779'
+    expected = json.loads((Path(__file__).parent/'prepared-core-sha256.json').read_text())
+    for name, digest in expected.items():
+        with (ROOT/name).open('rb') as stream:
+            assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest, name
+    print('Verified saved original and guarded builds from run', prepared, flush=True)
+else:
+    (CORE/source).write_bytes(before)
+    run('cmake', '--build', CORE/'build', '--config', 'Release', '--target', 'opencpn')
+    (OUT/'before').mkdir(parents=True, exist_ok=True)
+    for name in ['opencpn.exe', 'opencpn.pdb', 'opencpn.lib']:
+        shutil.copy2(CORE/'build/Release'/name, OUT/'before'/name)
+    (CORE/source).write_bytes(after)
+    assert not git('diff', '--name-only').strip(), 'Production source not restored'
 
 plugin = ROOT/'tactics'
 run('git', 'clone', '--no-checkout', 'https://github.com/rgleason/tactics_pi.git', plugin)
@@ -47,6 +56,19 @@ revisions = {'old': '1c9f0e1c9d400d27c4dba64ea6bcc3900a35b019',
 for label, revision in revisions.items():
     run('git', 'checkout', '--detach', revision, cwd=plugin)
     run('git', 'submodule', 'update', '--init', '--depth', '1', cwd=plugin)
+    # wx 3.3 uses compatibility iterators instead of the old generated node
+    # type. Infer precisely the return type without changing traversal logic.
+    nmea = plugin/'opencpn-libs/nmea0183/src/nmea0183.cpp'
+    text = nmea.read_text()
+    old = 'wxMRLNode *node = response_table.GetFirst();'
+    new = 'auto node = response_table.GetFirst();'
+    if text.count(old) == 2:
+        nmea.write_text(text.replace(old, new))
+    else:
+        assert text.count(new) == 2 and old not in text
+    compatibility_diff = subprocess.check_output([
+        'git', '-C', str(plugin/'opencpn-libs'), 'diff', '--', 'nmea0183/src/nmea0183.cpp'])
+    (EVIDENCE/'plugin-wx33-compatibility.diff').write_bytes(compatibility_diff)
     # The historical project carries a 32-bit import library. Bind its unchanged
     # API header to the exact x64 application being tested instead.
     shutil.copy2(OUT/'guarded/opencpn.lib', plugin/'opencpn-libs/api-18/msvc-wx32/opencpn.lib')
@@ -66,7 +88,8 @@ for label, revision in revisions.items():
     shutil.copytree(plugin/'data', target/'data', dirs_exist_ok=True)
 
 manifest = {'core_head': head, 'core_base': base, 'plugins': revisions,
-            'binding_note': 'Historical plugin import library replaced with tested x64 core import library; plugin source unchanged.',
+            'prepared_core_run': prepared,
+            'binding_note': 'Historical plugin import library replaced with tested x64 core import library. Two NMEA list node declarations use auto for wx3.3 compatibility; startup and timer source unchanged.',
             'sha256': {}}
 for file in OUT.rglob('*'):
     if file.is_file() and file.suffix.lower() in ['.exe', '.dll', '.pdb', '.lib']:

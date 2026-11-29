@@ -4,6 +4,7 @@ on:
     branches: [validation/5558-windows-20261129]
 permissions:
   contents: read
+  actions: read
 jobs:
   environment:
     runs-on: windows-2022
@@ -41,25 +42,16 @@ jobs:
             !core/cache/vcpkg/downloads
             !core/cache/vcpkg/packages
           key: waypoint-win64-deps-${{ hashFiles('core/buildwin/win_deps_x64.bat') }}
-      - name: Build exact guarded application source
-        working-directory: core
-        shell: cmd
+      - name: Reuse verified original and guarded application builds
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-startup-evidence
+          run-id: 46250238779
+          github-token: ${{ github.token }}
+          path: .
+      - name: Build real plugin controls against verified application builds
         env:
-          CONFIGURATION: Release
-        run: ..\validation\validation\windows_waypoint\build_core.cmd
-      - name: Install isolated runtime and retain matching symbols
-        shell: pwsh
-        run: |
-          cmake --build core/build --config Release --target install
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # Keep actual dependency DLL names (e.g. libz.dll); the historical
-          # packaging list predates the names in today's dependency builds.
-          Copy-Item core/cache/vcpkg/installed/x64-windows/bin/*.dll core/build/test/Release/
-          New-Item -ItemType Directory -Force evidence, binaries/guarded | Out-Null
-          Copy-Item core/build/Release/opencpn.exe,core/build/Release/opencpn.pdb,core/build/Release/opencpn.lib binaries/guarded/
-          git -C core rev-parse HEAD | Set-Content evidence/core-head.txt
-          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse | Select-Object -ExpandProperty FullName | Set-Content evidence/debuggers.txt
-      - name: Build original API counterpart and real plugin controls
+          PREBUILT_CORE_RUN: 46250238779
         shell: pwsh
         run: python validation/validation/windows_waypoint/build_variants.py
       - name: Exercise native Windows plugin startup

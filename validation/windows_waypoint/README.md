@@ -3,15 +3,22 @@
 Test-only tooling for OpenCPN PR #5558. It is kept on a validation branch of the
 contributor's fork, not proposed as part of the production patch.
 
-The workflow builds the exact public head with the project's Windows build
-recipe, retains its executable/symbols, then rebuilds the original three API
-functions. It verifies that removing exactly the three guard statements yields
+The workflow builds the exact public head using the project's Windows dependency
+recipe and matching Release configuration, retains its executable/symbols, then
+rebuilds the original three API functions. The test wrapper supplies the current
+zlib library filename explicitly and includes the actual dependency DLL names;
+these are build-environment adaptations, not production source changes. It verifies that removing exactly the three guard statements yields
 the base's entire production translation unit. Both executable variants use the
 same dependencies and configuration.
 
 Historical Tactics 1.0.98 and its immediate `LateInit()` fix are built from pinned
 revisions. The historical x86 import library is replaced with the tested core's
-x64 import library; this changes linkage, not the plugin's startup code.
+x64 import library. Two NMEA list node declarations use `auto` for wx 3.3
+compatibility; traversal and plugin startup/timer code are unchanged. The exact
+compatibility diff is included in the evidence.
+
+Application binaries can be reused from run 46250238779. Every saved runtime and
+application binary is checked against the recorded SHA-256 manifest before use.
 
 Four isolated portable profiles exercise normal-speed original startup,
 timing-controlled original startup, timing-controlled guarded startup and the
