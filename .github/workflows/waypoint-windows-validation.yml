@@ -49,6 +49,11 @@ jobs:
           run-id: 46250238779
           github-token: ${{ github.token }}
           path: .
+      - name: Install translation tools on the fresh VM
+        shell: pwsh
+        run: |
+          choco install poedit -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build real plugin controls against verified application builds
         env:
           PREBUILT_CORE_RUN: 46250238779
