@@ -7,20 +7,61 @@ permissions:
 jobs:
   environment:
     runs-on: windows-2022
-    timeout-minutes: 10
+    timeout-minutes: 120
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: validation
+      - uses: actions/checkout@v4
+        with:
+          repository: Solarboaters/OpenCPN
+          ref: 7af05dcaef1d6cf0d3bdc525a00c9cae001ff981
+          fetch-depth: 2
+          submodules: recursive
+          path: core
       - name: Inspect Windows test facilities
         shell: pwsh
         run: |
-          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber | ConvertTo-Json
           whoami
-          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter windbg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem C:\ -Filter '*dbg*' -Directory -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
           Add-Type -AssemblyName System.Windows.Forms
-          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | ConvertTo-Json
           $p = Start-Process notepad.exe -PassThru
           Start-Sleep -Seconds 3
           $p.Refresh()
-          $p | Select-Object Id,SessionId,MainWindowHandle,HasExited
+          $p | Select-Object Id,SessionId,MainWindowHandle,HasExited | ConvertTo-Json
           Stop-Process -Id $p.Id
+      - uses: actions/cache@v4
+        with:
+          path: |
+            core/cache
+            !core/cache/vcpkg/buildtrees
+            !core/cache/vcpkg/downloads
+            !core/cache/vcpkg/packages
+          key: waypoint-win64-deps-${{ hashFiles('core/buildwin/win_deps_x64.bat') }}
+      - name: Build exact guarded application source
+        working-directory: core
+        shell: cmd
+        env:
+          CONFIGURATION: Release
+        run: ci\windows-x64.bat
+      - name: Install isolated runtime and retain matching symbols
+        shell: pwsh
+        run: |
+          cmake --build core/build --config Release --target install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force evidence, binaries/guarded | Out-Null
+          Copy-Item core/build/Release/opencpn.exe,core/build/Release/opencpn.pdb,core/build/Release/opencpn.lib binaries/guarded/
+          git -C core rev-parse HEAD | Set-Content evidence/core-head.txt
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits' -Filter cdb.exe -Recurse | Select-Object -ExpandProperty FullName | Set-Content evidence/debuggers.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-startup-preparation
+          retention-days: 7
+          path: |
+            evidence
+            binaries
+            core/build/test/Release
+            core/build/CMakeCache.txt
