@@ -123,6 +123,7 @@ for label, core, plugin, delay in [
     (dest/'result.json').write_text(json.dumps(result, indent=2))
     results.append(result)
     print(json.dumps(result), flush=True)
+    shutil.rmtree(stage)
 
 (EVIDENCE/'results.json').write_text(json.dumps(results, indent=2))
 for result in results:
