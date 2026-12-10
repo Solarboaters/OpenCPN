@@ -7,9 +7,17 @@ permissions:
   actions: read
 jobs:
   windows:
-    runs-on: windows-2022
+    runs-on: windows-11-vs2026-arm
     timeout-minutes: 95
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
     steps:
+      - name: Verify Windows 11 desktop
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $os | Select-Object Caption,Version,BuildNumber,ProductType,OSArchitecture | ConvertTo-Json
+          if ($os.ProductType -ne 1 -or [int]$os.BuildNumber -lt 22000) { throw 'Expected Windows 11 desktop' }
       - uses: actions/checkout@v4
         with:
           path: harness

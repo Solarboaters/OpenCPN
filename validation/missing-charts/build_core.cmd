@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-for /f "tokens=* USEBACKQ" %%p in (`"%programfiles(x86)%\Microsoft Visual Studio\Installer\vswhere" -latest -property installationPath`) do call "%%p\Common7\Tools\vsDevCmd.bat" -arch=x64
+for /f "tokens=* USEBACKQ" %%p in (`"%programfiles(x86)%\Microsoft Visual Studio\Installer\vswhere" -latest -property installationPath`) do call "%%p\Common7\Tools\vsDevCmd.bat" -arch=x64 -host_arch=x64
 set "PATH=%PATH%;C:\Program Files (x86)\NSIS;C:\Program Files\NSIS;C:\Program Files\Git\usr\bin;C:\Program Files\Git\bin"
 call buildwin\win_deps_x64.bat wx33
 if errorlevel 1 exit /b 1
@@ -12,7 +12,7 @@ copy /y "%ZLIB_DIR%\lib\libz.lib" cache\buildwin\z.lib
 if errorlevel 1 exit /b 1
 copy /y "%ZLIB_DIR%\bin\*.dll" cache\buildwin\
 if errorlevel 1 exit /b 1
-cmake -S . -B build -A x64 -G "Visual Studio 17 2022" ^
+cmake -S . -B build -A x64 -G "Visual Studio 18 2026" ^
  -DCMAKE_BUILD_TYPE=Release ^
  -DwxWidgets_LIB_DIR="%wxWidgets_LIB_DIR%" ^
  -DwxWidgets_ROOT_DIR="%wxWidgets_ROOT_DIR%" ^
