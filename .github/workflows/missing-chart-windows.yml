@@ -1,0 +1,60 @@
+name: OpenCPN missing-chart Windows validation
+on:
+  push:
+    branches: [validation/5567-windows-20261210]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          repository: Solarboaters/OpenCPN
+          ref: e300f484cf7641416267d2d7d1fc56a1c0ebda4a
+          fetch-depth: 4
+          submodules: recursive
+          path: core
+      - name: Build Windows application
+        shell: cmd
+        working-directory: core
+        run: call ..\harness\validation\missing-charts\build_core.cmd
+      - name: Prepare comparable fixed and baseline binaries
+        shell: pwsh
+        run: python harness/validation/missing-charts/prepare.py
+      - name: Preserve portable applications for targeted retests
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-windows-5567
+          retention-days: 2
+          compression-level: 1
+          path: runtime
+      - name: Stage Mesa software renderer in the application directory
+        shell: pwsh
+        run: |
+          $asset = 'https://github.com/pal1000/mesa-dist-win/releases/download/25.2.7/mesa3d-25.2.7-release-msvc.7z'
+          Invoke-WebRequest -Uri $asset -OutFile mesa.7z
+          if ((Get-FileHash mesa.7z).Hash -ne '476317BD7F0BA692965E26A449DC0B54EE6AB475297F0D644BFD1F795DB2887D') { throw 'Unexpected Mesa archive hash' }
+          7z x mesa.7z -omesa -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
+          $gl = Get-ChildItem mesa -Recurse -Filter opengl32.dll | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
+          if (!$gl) { throw 'Mesa x64 OpenGL DLL not found' }
+          Copy-Item (Join-Path $gl.Directory.FullName '*.dll') runtime
+      - name: Run native Windows missing-chart regression
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber | ConvertTo-Json
+          python -m pip install Pillow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python harness/validation/missing-charts/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-5567-evidence
+          retention-days: 7
+          path: evidence
