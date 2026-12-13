@@ -1,0 +1,13 @@
+--- a/gui/src/ocpn_frame.cpp
++++ b/gui/src/ocpn_frame.cpp
+@@ -5713,7 +5713,9 @@
+             if ((!g_btenhertz)) {
+               if (cc->m_bFollow) {
+                 cc->DoCanvasUpdate();
+-                if (!bnew_view)
++                // DoChartUpdate() reports a refresh on any canvas. In split
++                // view the other canvas may be the only one that moved.
++                if (!bnew_view || g_canvasArray.GetCount() > 1)
+                   cc->Refresh(false);  // honor ownship state update
+               } else
+                 cc->Refresh(false);
